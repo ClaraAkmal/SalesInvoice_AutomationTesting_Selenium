@@ -1,0 +1,11 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+<suite name="Automation Suite" verbose="1">
+    <test name="End To End Tests">
+        <classes>
+            <!-- TestNG executes these in order top-to-bottom -->
+            <class name="LoginTest" />
+            <class name="navigationToSalesInvoice" />
+            <class name="SalesInvoiceTest"></class>
+        </classes>
+    </test>
+</suite>
