@@ -5,10 +5,11 @@ public class navigationToSalesInvoice extends BaseTest {
     @Test(priority = 0 ,groups = {"navigationToSalesInvoiceGroup"})
     public void openBrowser(){
         home = new HomePage(driver);
-    }
-    @Test(priority = 1 , groups={"navigationToSalesInvoiceGroup"})
-    public void navigateToSalesInvoice(){
         home.EnglishBtn();
+
+    }
+    @Test(dependsOnMethods = {"openBrowser"} , groups={"navigationToSalesInvoiceGroup"})
+    public void navigateToSalesInvoice(){
         home.GoToSaleinvoice();
     }
 }

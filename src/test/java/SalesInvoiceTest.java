@@ -5,5 +5,11 @@ public class SalesInvoiceTest extends BaseTest {
     @Test(priority = 0 ,groups = {"SalesInvoiceTestGroup"})
     public void openBrowser(){
         sales = new SalesInvoicePage(driver);
+        sales.EnglishBtn();
     }
+    @Test(dependsOnMethods = {"openBrowser"} ,groups = {"SalesInvoiceTestGroup"})
+    public void Customer(){
+        sales.SelectCustomer(" ناجو ");
+    }
+
 }
