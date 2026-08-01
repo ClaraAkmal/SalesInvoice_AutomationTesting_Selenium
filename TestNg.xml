@@ -5,7 +5,7 @@
             <!-- TestNG executes these in order top-to-bottom -->
             <class name="LoginTest" />
             <class name="navigationToSalesInvoice" />
-            <class name="SalesInvoiceTest"></class>
+            <class name="SalesInvoiceInsuranceScenarioTest"></class>
         </classes>
     </test>
 </suite>
