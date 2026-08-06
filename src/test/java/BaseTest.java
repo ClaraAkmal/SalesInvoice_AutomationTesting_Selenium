@@ -13,10 +13,10 @@ public class BaseTest {
         driver.manage().window().maximize();
         driver.get("https://pharma-copilot-old-staging.azurewebsites.net/auth/login");
     }
-//    @AfterSuite
-//    public void teardown(){
-//        if(driver!= null){
-//            driver.quit();
-//        }
-//    }
+    @AfterSuite
+    public void teardown(){
+        if(driver!= null){
+            driver.quit();
+        }
+    }
 }

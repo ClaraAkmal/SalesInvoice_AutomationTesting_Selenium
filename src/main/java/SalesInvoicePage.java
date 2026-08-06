@@ -41,6 +41,13 @@ public class SalesInvoicePage {
     final By ResetTableBtn=By.xpath("//span[contains(. ,'Reset Table')]");
     final By DataEntry=By.xpath("//span[contains(.,'Data Entry ')]/..//span[2]");
     final By spinnerOverlay = By.className("ngx-spinner-overlay");
+    final By saveModal = By.id("saveModal");
+    final By saveDialogSaveBtn = By.id("saveDialogSaveBtn");
+    final By saveDialogSaveAndPrintBtn = By.id("saveDialogSaveAndPrintBtn");
+    final By payModalPaidInput = By.xpath("//div[@id='saveModal']//label[contains(.,'Paid')]/following::input[1]");
+    final By payModalTotalPrice = By.xpath("//div[@id='saveModal']//*[contains(text(),'Total Price')]/following::*[1]");
+    final By successToast = By.xpath("//*[contains(normalize-space(.),'operation has been done successfully')]");
+
 
     public SalesInvoicePage(WebDriver d){
         driver = d;
@@ -218,7 +225,8 @@ public class SalesInvoicePage {
         field.sendKeys(referral);
     }
 
-    // ---------- Item table (Tabulator) ----------
+
+
     public void addItem(String itemSearchText){
         waitForSpinnerToDisappear();
         WebElement addItemBtn = wait.until(ExpectedConditions.elementToBeClickable(AddItemBtn));
@@ -244,7 +252,6 @@ public class SalesInvoicePage {
         input.sendKeys(itemSearchText);
         waitForSpinnerToDisappear();
 
-        // Case-insensitive match against visible dropdown rows only
         By matchingOption = By.xpath(
                 "//div[contains(@style,'cursor: pointer')]" +
                         "[contains(translate(normalize-space(.), " +
@@ -252,20 +259,32 @@ public class SalesInvoicePage {
                         "'" + itemSearchText.toLowerCase() + "')]"
         );
 
-        for (int attempt = 1; attempt <= 3; attempt++) {
-            try {
-                WebElement option = wait.until(driver -> {
-                    List<WebElement> matches = driver.findElements(matchingOption);
-                    for (WebElement el : matches) {
-                        if (el.isDisplayed()) return el;
-                    }
-                    return null;
-                });
-                option.click();
-                return;
-            } catch (StaleElementReferenceException e) {
-                if (attempt == 3) throw e;
+        // Check row 1 for the item name BEFORE waiting on a dropdown that may have already
+        // auto-closed (happens when the search term is specific enough to auto-select a single match).
+        By rowContainingItem = By.xpath(
+                "//div[contains(@class,'tabulator-row')][.//div[@tabulator-field='itemName']" +
+                        "[contains(translate(normalize-space(.), " +
+                        "'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), " +
+                        "'" + itemSearchText.toLowerCase() + "')]]"
+        );
+
+        try {
+            WebElement option = new WebDriverWait(driver, Duration.ofSeconds(5)).until(driver -> {
+                List<WebElement> matches = driver.findElements(matchingOption);
+                for (WebElement el : matches) {
+                    if (el.isDisplayed()) return el;
+                }
+                return null;
+            });
+            option.click();
+        } catch (TimeoutException e) {
+            // Dropdown never appeared or already auto-closed — confirm the item landed some other way
+            boolean alreadyAdded = !driver.findElements(rowContainingItem).isEmpty();
+            if (!alreadyAdded) {
+                throw new NoSuchElementException(
+                        "No dropdown option appeared and item was not auto-added for: " + itemSearchText);
             }
+            // else: auto-select already completed the add — nothing more to do
         }
     }
 
@@ -404,6 +423,21 @@ public class SalesInvoicePage {
             js.executeScript("arguments[0].click();", btn);
         }
         waitForSpinnerToDisappear();
+
+        // The Pay confirmation modal opens after Save — confirm it to complete the invoice
+        confirmPayModal();
+    }
+    public void clickSaveOnly(){
+        waitForSpinnerToDisappear();
+        WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(saveBtn));
+        js.executeScript("arguments[0].scrollIntoView({block:'center'});", btn);
+        try {
+            btn.click();
+        } catch (ElementClickInterceptedException e) {
+            js.executeScript("arguments[0].click();", btn);
+        }
+        waitForSpinnerToDisappear();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(saveModal));
     }
 
     public void clickSaveAsDraft(){
@@ -428,5 +462,39 @@ public class SalesInvoicePage {
             js.executeScript("arguments[0].click();", btn);
         }
         waitForSpinnerToDisappear();
+    }
+    public double getShippingFeesValue(){
+        WebElement field = wait.until(ExpectedConditions.visibilityOfElementLocated(ShippingFees));
+        String val = field.getAttribute("value");
+        return (val == null || val.trim().isEmpty()) ? 0.0 : Double.parseDouble(val.trim());
+    }
+    public void confirmPayModal(){
+        wait.until(ExpectedConditions.visibilityOfElementLocated(saveModal));
+        waitForSpinnerToDisappear();
+
+        WebElement saveBtn = wait.until(ExpectedConditions.elementToBeClickable(saveDialogSaveBtn));
+        js.executeScript("arguments[0].scrollIntoView({block:'center'});", saveBtn);
+        try {
+            saveBtn.click();
+        } catch (ElementClickInterceptedException e) {
+            js.executeScript("arguments[0].click();", saveBtn);
+        }
+
+        waitForSpinnerToDisappear();
+    }
+
+    /* asserting it matches the invoice total. */
+    public double getPayModalPaidAmount(){
+        WebElement field = wait.until(ExpectedConditions.visibilityOfElementLocated(payModalPaidInput));
+        String val = field.getAttribute("value");
+        return Double.parseDouble(val.trim());
+    }
+    public boolean waitForSuccessToast(){
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(successToast));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
     }
 }

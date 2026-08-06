@@ -1,0 +1,7 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+<suite name="All Scenarios" verbose="1">
+    <suite-files>
+        <suite-file path="testng-insurance.xml" />
+        <suite-file path="testng-other-insurance.xml" />
+    </suite-files>
+</suite>

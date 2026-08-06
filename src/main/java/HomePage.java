@@ -1,7 +1,4 @@
-import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -22,18 +19,20 @@ public class HomePage {
         js= (JavascriptExecutor) driver;
     }
     public void EnglishBtn(){
-        if (!driver.findElements(english).isEmpty()) {
-            WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(english));
-            try {
-                btn.click();
-            } catch (Exception e) {
-                js.executeScript("arguments[0].click();", btn);
-            }
-
-            // Confirm the switch by waiting for known English text to appear
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath("//a[contains(text(),'Account Recievable')]")));
+        if (driver.findElements(english).isEmpty()) {
+            throw new NoSuchElementException(
+                    "Language toggle (#lang-switcher) not found — are you sure you're on the dashboard page? Current URL: "
+                            + driver.getCurrentUrl()
+            );
         }
+        WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(english));
+        try {
+            btn.click();
+        } catch (Exception e) {
+            js.executeScript("arguments[0].click();", btn);
+        }
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.xpath("//a[contains(text(),'Account Recievable')]")));
     }
     public void GoToSaleinvoice(){
         WebElement element = wait.until(ExpectedConditions.visibilityOfElementLocated(AccountrecievableBtn));

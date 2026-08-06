@@ -10,6 +10,8 @@ public class SalesInvoiceInsuranceScenarioTest extends BaseTest {
         sales.EnglishBtn();
     }
 
+
+
     @Test(dependsOnMethods = {"openBrowser"}, groups = {"InsuranceScenario"})
     public void Customer(){
         sales.SelectCustomer("test11");
@@ -69,12 +71,12 @@ public class SalesInvoiceInsuranceScenarioTest extends BaseTest {
     @Test(dependsOnMethods = {"ApprovalNumber", "PaymentMethod", "AdditionalInfo", "Referral"},
             groups = {"InsuranceScenario"})
     public void AddItem(){
-        sales.addItem("pana");
+        sales.addItem("CITAPRONEX");
     }
 
     @Test(dependsOnMethods = {"AddItem"}, groups = {"InsuranceScenario"})
     public void EditItemQuantity(){
-        sales.setQuantity("PANADOL", "2");
+        sales.setQuantity("CITAPRONEX", "2");
         // Note: this scenario has no General Discount set, so item-level discount stays editable here.
         // If you set GeneralDiscount elsewhere in this scenario, drop any setDiscountPercentage call —
         // per-item discount is disabled whenever General Discount is non-zero.
@@ -82,10 +84,10 @@ public class SalesInvoiceInsuranceScenarioTest extends BaseTest {
 
     @Test(dependsOnMethods = {"EditItemQuantity"}, groups = {"InsuranceScenario"})
     public void VerifyRowCalculations(){
-        double qty = sales.getQuantity("PANADOL");
-        double unitPrice = sales.getUnitPrice("PANADOL");
-        double discountValue = sales.getDiscountValue("PANADOL");
-        double actualFinalPrice = sales.getFinalPrice("PANADOL");
+        double qty = sales.getQuantity("CITAPRONEX");
+        double unitPrice = sales.getUnitPrice("CITAPRONEX");
+        double discountValue = sales.getDiscountValue("CITAPRONEX");
+        double actualFinalPrice = sales.getFinalPrice("CITAPRONEX");
 
         double expectedFinalPrice = (qty * unitPrice) - discountValue;
 
@@ -100,17 +102,27 @@ public class SalesInvoiceInsuranceScenarioTest extends BaseTest {
         double footerQty = sales.getFooterTotalQuantity();
         double footerFinalPrice = sales.getFooterTotalFinalPrice();
         double formTotal = sales.getTotalPriceAfterDiscountField();
+        double shippingFees = 50.0; // matches the value entered in ShippingFees() for this scenario
 
-        Assert.assertEquals(footerQty, sales.getQuantity("PANADOL"), 0.01,
+        Assert.assertEquals(footerQty, sales.getQuantity("CITAPRONEX"), 0.01,
                 "Footer total quantity does not match row quantity (only one item in this test)");
 
-        Assert.assertEquals(formTotal, footerFinalPrice, 0.01,
+        Assert.assertEquals(formTotal, footerFinalPrice + shippingFees, 0.01,
                 "Form 'Total Price After Discount' (" + formTotal
-                        + ") does not match table footer total (" + footerFinalPrice + ")");
+                        + ") should equal table footer total (" + footerFinalPrice
+                        + ") plus shipping fees (" + shippingFees + ")");
     }
 
     @Test(dependsOnMethods = {"VerifyFooterTotals", "DeliveryAddress", "ShippingFees"}, groups = {"InsuranceScenario"})
     public void SaveInvoice(){
-        sales.clickSave();
+        sales.clickSaveOnly();
+        sales.confirmPayModal();
     }
+
+    @Test(dependsOnMethods = {"SaveInvoice"}, groups = {"InsuranceScenario"})
+    public void VerifySaveSuccess(){
+        boolean toastShown = sales.waitForSuccessToast();
+        Assert.assertTrue(toastShown, "Expected success toast after saving invoice, but it did not appear.");
+    }
+
 }
